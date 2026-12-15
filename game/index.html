@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Panels — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2e6b7a 0%, #173a47 55%, #102a34 100%);
+    color: #fdf6e3;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 8px 6px;
+    user-select: none;
+  }
+  #hud {
+    width: 1248px; max-width: 99vw;
+    display: flex; align-items: center; gap: 14px;
+    padding: 4px 6px 10px;
+  }
+  .brand { line-height: 1.05; min-width: 196px; }
+  .brand .logo { font-size: 29px; font-weight: 900; letter-spacing: 0.5px; white-space: nowrap; }
+  .brand .logo .a { color: #ffd873; }
+  .brand .logo .b { color: #7fe0c3; }
+  .brand .tag { font-size: 12.5px; color: #bfe3ea; font-weight: 600; white-space: nowrap; }
+  .stat {
+    background: rgba(253,246,227,0.1);
+    border: 2px solid rgba(253,246,227,0.25);
+    border-radius: 14px;
+    padding: 5px 16px 7px;
+    text-align: center;
+    min-width: 104px;
+  }
+  .stat .lab { font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #bfe3ea; }
+  .stat .val { font-size: 27px; font-weight: 900; line-height: 1.1; }
+  .stat .val.urgent { color: #ffb37a; }
+  #remainBox {
+    background: #ffd873; color: #20303c; border-color: #20303c;
+    min-width: 150px; box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+  }
+  #remainBox .lab { color: #6b5320; }
+  #remainNum { font-size: 38px; }
+  #remainTotal { font-size: 17px; font-weight: 800; color: #6b5320; }
+  #pips { display: flex; gap: 5px; justify-content: center; margin-top: 2px; }
+  .pip {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 2.5px solid #20303c; background: transparent;
+  }
+  .pip.on { background: #2ecc71; }
+  .spacer { flex: 1; }
+  button {
+    font-family: inherit; cursor: pointer;
+    border: 2.5px solid #20303c; border-radius: 13px;
+    background: #fdf6e3; color: #20303c;
+    font-size: 16px; font-weight: 800; white-space: nowrap;
+    padding: 10px 15px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+    transition: transform 0.06s, box-shadow 0.06s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 0 rgba(0,0,0,0.35); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  #hintBtn { background: #ffb37a; }
+  .iconBtn { padding: 10px 13px; }
+  #stage { position: relative; width: 1248px; max-width: 99vw; }
+  canvas#board {
+    width: 100%; height: auto; display: block;
+    border-radius: 20px;
+    background: rgba(16,42,52,0.55);
+    cursor: pointer;
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(16,42,52,0.45);
+    border-radius: 20px;
+    text-align: center;
+    padding: 20px;
+  }
+  .panelCard {
+    background: rgba(253,246,227,0.97); color: #20303c;
+    border: 4px solid #20303c; border-radius: 26px;
+    padding: 26px 40px 30px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+    max-width: 880px;
+  }
+  .panelCard h1 { font-size: 54px; font-weight: 900; letter-spacing: 0.5px; }
+  .panelCard h1 .a { color: #d98a1f; }
+  .panelCard h1 .b { color: #1f9b7a; }
+  .panelCard .how {
+    font-size: 19px; font-weight: 600; color: #43586a;
+    margin: 8px 0 20px; line-height: 1.45;
+  }
+  #levelCards { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .card {
+    width: 186px; padding: 16px 12px 14px; text-align: center;
+    background: #fffdf4; border-radius: 18px;
+  }
+  .cardNum {
+    width: 42px; height: 42px; margin: 0 auto 8px;
+    border-radius: 50%; background: #2e6b7a; color: #fdf6e3;
+    font-size: 23px; font-weight: 900; line-height: 42px;
+  }
+  .cardName { font-size: 20px; font-weight: 900; }
+  .cardSub { font-size: 13.5px; font-weight: 700; color: #6b7d8c; margin: 3px 0 6px; }
+  .cardStars { font-size: 21px; color: #e8a13a; letter-spacing: 3px; }
+  #winStars { font-size: 58px; color: #e8a13a; letter-spacing: 10px; line-height: 1.15; }
+  #winStats { font-size: 21px; font-weight: 600; color: #43586a; line-height: 1.55; margin: 6px 0 20px; }
+  .btnRow { display: flex; gap: 12px; justify-content: center; }
+  #nextBtn { background: #2ecc71; font-size: 20px; padding: 13px 30px; }
+  #foot {
+    width: 1248px; max-width: 99vw;
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 8px 6px 2px;
+    font-size: 14.5px; font-weight: 700; color: #bfe3ea;
+  }
+  #foot b { color: #fdf6e3; }
+  kbd {
+    background: rgba(253,246,227,0.16); border: 1.5px solid rgba(253,246,227,0.4);
+    border-bottom-width: 3px; border-radius: 6px; padding: 0 7px;
+    font-family: inherit; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div id="hud">
+    <div class="brand">
+      <div class="logo"><span class="a">Twin</span> <span class="b">Panels</span></div>
+      <div class="tag"><span id="levelName">Harbor Morning</span> · <span id="levelSub">Level 1</span></div>
+    </div>
+    <div class="stat" id="remainBox">
+      <div class="lab">DIFFERENCES</div>
+      <div><span id="remainNum">5</span> <span id="remainTotal">/ 5 left</span></div>
+      <div id="pips"></div>
+    </div>
+    <div class="stat"><div class="lab">TIME</div><div class="val" id="timer">0:00</div></div>
+    <div class="stat"><div class="lab">SCORE</div><div class="val" id="score">0</div></div>
+    <div class="stat"><div class="lab">MISTAKES</div><div class="val" id="mistakes">0</div></div>
+    <div class="spacer"></div>
+    <button id="hintBtn">💡 Hint (3)</button>
+    <button id="restartBtn">↻ Restart</button>
+    <button id="menuBtn">☰ Levels</button>
+    <button id="muteBtn" class="iconBtn">🔊</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="board" width="1248" height="624"></canvas>
+
+    <div class="overlay" id="titleOverlay">
+      <div class="panelCard">
+        <h1><span class="a">Twin</span> <span class="b">Panels</span></h1>
+        <div class="how">
+          Two pictures, almost identical. Click every difference you can spot —
+          on either panel. Fast, clean hunts earn three stars.
+        </div>
+        <div id="levelCards"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="winOverlay">
+      <div class="panelCard">
+        <h1 id="winTitle">Level complete!</h1>
+        <div id="winStars">★★★</div>
+        <div id="winStats"></div>
+        <div class="btnRow">
+          <button id="nextBtn">Next level ▸</button>
+          <button id="againBtn">↻ Replay</button>
+          <button id="winMenuBtn">☰ Levels</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="foot">
+    <div>🖱 <b>Click</b> a difference on panel A or B</div>
+    <div><kbd>←↑↓→</kbd> move crosshair · <kbd>Enter</kbd> mark · <kbd>Tab</kbd> switch panel</div>
+    <div><kbd>H</kbd> hint · <kbd>R</kbd> restart · <kbd>1</kbd>–<kbd>4</kbd> level · <kbd>M</kbd> mute</div>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
